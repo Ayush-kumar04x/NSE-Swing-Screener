@@ -167,7 +167,7 @@ function renderScreenerTable(stocks) {
             ? `<button class="btn btn-ghost btn-sm" disabled>✓ Added</button>`
             : `<button class="btn btn-primary btn-sm" onclick="quickAddWatchlist('${escapeHtml(s.symbol)}', ${s.closePrice})">+ Add</button>`;
 
-        const watchChartBtnHtml = `<button class="btn btn-ghost btn-sm" onclick="openTradingChart('${escapeHtml(s.symbol)}')" title="Open TradingCharts Terminal">Watch</button>`;
+        const watchChartBtnHtml = renderWatchLink(s.symbol, "Open TradingView Chart");
 
         return `
             <tr>
@@ -192,16 +192,22 @@ function renderScreenerTable(stocks) {
     }).join("");
 }
 
+function buildTradingViewUrl(rawSymbol) {
+    const normalized = String(rawSymbol || "").trim().toUpperCase();
+    const cleanTicker = normalized.replace(/\.(NS|BO)$/, "");
+    const exchangePrefix = normalized.endsWith(".BO") ? "BSE" : "NSE";
+    return `https://www.tradingview.com/chart/?symbol=${exchangePrefix}%3A${encodeURIComponent(cleanTicker)}`;
+}
+
+function renderWatchLink(rawSymbol, title = "Open Chart") {
+    if (!rawSymbol) return "";
+    return `<a class="btn btn-ghost btn-sm" href="${escapeHtml(buildTradingViewUrl(rawSymbol))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title)}">Watch</a>`;
+}
+
 function openTradingChart(rawSymbol) {
-    const cleanTicker = rawSymbol.replace(/\.(NS|BO)$/i, "").trim().toUpperCase();
-    const exchangePrefix = rawSymbol.toUpperCase().endsWith(".BO") ? "BSE" : "NSE";
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(`${exchangePrefix}:${cleanTicker}`).catch(() => {});
-    }
-
-    const chartUrl = `https://tradingcharts.co/terminal?symbol=${encodeURIComponent(exchangePrefix + ":" + cleanTicker)}`;
-    window.open(chartUrl, "_blank", "noopener,noreferrer");
+    if (!rawSymbol) return;
+    // window.open with "noopener,noreferrer" returns null by spec even when the tab opens.
+    window.open(buildTradingViewUrl(rawSymbol), "_blank", "noopener,noreferrer");
 }
 
 function priceVsEmaClass(close, ema) {
@@ -347,7 +353,7 @@ async function loadWatchlist() {
                         <td><span class="badge ${w.isActive ? "badge-green" : "badge-neutral"}">${w.isActive ? "Tracking" : "Triggered"}</span></td>
                         <td>
                             <div class="action-btns">
-                                <button class="btn btn-ghost btn-sm" onclick="openTradingChart('${escapeHtml(w.symbol)}')">Watch</button>
+                                ${renderWatchLink(w.symbol, "Open Chart")}
                                 <button class="btn btn-ghost btn-sm" onclick="deleteWatchlistItem(${pk})">✕</button>
                             </div>
                         </td>
@@ -368,7 +374,7 @@ async function loadWatchlist() {
                     <td><span class="badge ${w.isActive ? "badge-green" : "badge-neutral"}">${w.isActive ? "Tracking" : "Triggered"}</span></td>
                     <td>
                         <div class="action-btns">
-                            <button class="btn btn-ghost btn-sm" onclick="openTradingChart('${escapeHtml(w.symbol)}')" title="Open Chart">Watch</button>
+                            ${renderWatchLink(w.symbol, "Open Chart")}
                             <button class="btn btn-ghost btn-sm" onclick="deleteWatchlistItem(${pk})" title="Remove">✕</button>
                         </div>
                     </td>
