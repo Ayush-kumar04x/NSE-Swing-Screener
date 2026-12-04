@@ -1,3 +1,13 @@
+---
+title: NSE Swing Screener
+emoji: 📈
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # NSE Swing Screener
 
 A full-stack **NSE Swing Trading Screener, Watchlist & Price Alert** application built with **Spring Boot**, **Spring Data JPA (MySQL)**, and a lightweight **HTML/CSS/JavaScript** dashboard.

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: nse-swing-screener
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: PGHOST
+        fromDatabase:
+          name: nse-swing-screener-db
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: nse-swing-screener-db
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: nse-swing-screener-db
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: nse-swing-screener-db
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: nse-swing-screener-db
+          property: password
+
+databases:
+  - name: nse-swing-screener-db
+    databaseName: swing_screener
+    user: screener_user
+    plan: free
