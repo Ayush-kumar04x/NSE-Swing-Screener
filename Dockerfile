@@ -8,7 +8,7 @@ COPY src ./src
 RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:21-jre
-RUN useradd -m -u 1000 user
+RUN useradd -m user
 WORKDIR /app
 
 RUN mkdir -p /app/data && chown -R user:user /app
