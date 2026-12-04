@@ -19,4 +19,4 @@ ENV PORT=7860
 ENV SPRING_PROFILES_ACTIVE=cloud
 EXPOSE 7860
 
-ENTRYPOINT ["sh", "-c", "java -Xmx512m -Dserver.port=${PORT:-7860} -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "java -Xmx320m -Dserver.port=${PORT:-7860} -jar /app/app.jar"]
