@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSE Swing Screener & Watchlist</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <h1>NSE Swing Screener</h1>
+        <span class="subtitle">Multi-Timeframe EMA (1D / 1W), RSI &amp; Volume Engine</span>
+    </div>
+    <div class="status-bar">
+        <span id="statusBadge" class="badge badge-neutral">Ready</span>
+    </div>
+</header>
+
+<main class="container">
+    <!-- 1. Market Data Sync Bar -->
+    <section class="card sync-card">
+        <div class="card-header">
+            <h2>1. Sync NSE Market Data (Yahoo Finance)</h2>
+        </div>
+        <div class="sync-controls">
+            <div class="input-group flex-grow">
+                <label for="syncSymbols">NSE Symbols (comma-separated, auto-appends .NS)</label>
+                <input type="text" id="syncSymbols" value="RELIANCE, TCS, INFY, HDFCBANK, ICICIBANK, KPITTECH" placeholder="e.g. RELIANCE, TCS, KPITTECH">
+            </div>
+            <div class="input-group">
+                <label for="syncRange">History Range</label>
+                <select id="syncRange">
+                    <option value="1mo">1 Month (1mo)</option>
+                    <option value="3mo">3 Months (3mo)</option>
+                    <option value="6mo">6 Months (6mo)</option>
+                    <option value="1y">1 Year (1y)</option>
+                    <option value="2y" selected>2 Years (2y - Recommended for 1W EMA)</option>
+                    <option value="3y">3 Years (3y)</option>
+                    <option value="5y">5 Years (5y)</option>
+                </select>
+            </div>
+            <button id="btnSyncBatch" class="btn btn-primary">Sync Tickers</button>
+        </div>
+        <div id="syncOutput" class="sync-output hidden"></div>
+    </section>
+
+    <!-- 2. Strategy Presets & Custom Filters -->
+    <section class="card filter-card">
+        <div class="card-header">
+            <h2>2. Strategy Presets &amp; Technical Filters</h2>
+            <button id="btnResetFilters" class="btn btn-ghost btn-sm">Reset Filters</button>
+        </div>
+
+        <div class="preset-row">
+            <span class="preset-label">One-Click Setups:</span>
+            <button class="btn btn-preset active" data-preset="all">All Synced Stocks</button>
+            <button class="btn btn-preset" data-preset="any-setup">Any Swing Setup</button>
+            <button class="btn btn-preset" data-preset="bullish-stack">Bullish EMA Stack (1D + 1W)</button>
+            <button class="btn btn-preset" data-preset="pullback">Pullback to 10/20 EMA</button>
+            <button class="btn btn-preset" data-preset="crossover">Fresh 10/20 EMA Crossover</button>
+        </div>
+
+        <div class="filter-grid">
+            <div class="input-group">
+                <label for="minRsi">Min RSI (14)</label>
+                <input type="number" id="minRsi" value="0" min="0" max="100" step="1">
+            </div>
+            <div class="input-group">
+                <label for="maxRsi">Max RSI (14)</label>
+                <input type="number" id="maxRsi" value="100" min="0" max="100" step="1">
+            </div>
+
+            <div class="checkbox-group">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above10Ema1D"> Price &gt; 10D EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above20Ema1D"> Price &gt; 20D EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above50Ema"> Price &gt; 50D EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above200Ema"> Price &gt; 200D EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above10Ema1W"> Price &gt; 10W EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="above20Ema1W"> Price &gt; 20W EMA
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="volumeBreakout"> Volume &ge; 1.5x (20D Avg)
+                </label>
+            </div>
+
+            <div class="filter-action">
+                <button id="btnRunScreener" class="btn btn-primary btn-block">Run Screener</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Screener Results Table -->
+    <section class="card results-card">
+        <div class="card-header">
+            <h2>3. Screener Results <span id="resultCount" class="count-pill">0</span></h2>
+            <span class="hint">Click "+ Add" to store in Watchlist or "Watch" to open chart</span>
+        </div>
+        <div class="table-wrapper">
+            <table id="screenerTable">
+                <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Date</th>
+                    <th class="num">Close (₹)</th>
+                    <th class="num">10D EMA</th>
+                    <th class="num">20D EMA</th>
+                    <th class="num">50D EMA</th>
+                    <th class="num">200D EMA</th>
+                    <th class="num">RSI (14)</th>
+                    <th class="num">Vol Ratio</th>
+                    <th>Matched Setups</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="screenerBody">
+                <tr>
+                    <td colspan="11" class="empty-cell">Loading screener results...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 4 & 5. Watchlist & Triggered Alerts Two-Column Grid -->
+    <section class="bottom-grid">
+        <!-- 4. Watchlist Panel -->
+        <div class="card">
+            <div class="card-header">
+                <h2>4. Watchlist <span id="watchlistCount" class="count-pill">0</span></h2>
+                <div class="action-btns">
+                    <button id="btnSyncWatchlist" class="btn btn-primary btn-sm">Sync Live Prices</button>
+                    <button id="btnRefreshWatchlist" class="btn btn-ghost btn-sm">Refresh</button>
+                </div>
+            </div>
+            <form id="watchlistForm" class="watchlist-form">
+                <input type="text" id="wlSymbol" placeholder="Symbol (e.g. GROWW.NS)" required>
+                <input type="number" id="wlTarget" placeholder="Target Price" step="0.01" required>
+                <input type="number" id="wlStopLoss" placeholder="Stop Loss" step="0.01" required>
+                <button type="submit" class="btn btn-primary">Add</button>
+            </form>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th class="num">LTP (₹)</th>
+                        <th class="num">Target (₹)</th>
+                        <th class="num">Stop Loss (₹)</th>
+                        <th class="num">To Target</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="watchlistBody">
+                    <tr>
+                        <td colspan="7" class="empty-cell">No stocks in Watchlist yet. Click "+ Add" on any stock above.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. Triggered Alerts Panel -->
+        <div class="card">
+            <div class="card-header">
+                <h2>5. Triggered Alerts <span id="alertsCount" class="count-pill">0</span></h2>
+                <div class="action-btns">
+                    <button id="btnClearAlerts" class="btn btn-ghost btn-sm">Clear All</button>
+                    <button id="btnRefreshAlerts" class="btn btn-ghost btn-sm">Refresh</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Message</th>
+                        <th>Triggered At</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="alertsBody">
+                    <tr>
+                        <td colspan="4" class="empty-cell">No alerts triggered yet.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
